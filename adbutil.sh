@@ -15,7 +15,7 @@
 DOWNLOAD_URL="https://raw.githubusercontent.com/marosige/adbutil/refs/heads/main/adbutil.sh"
 DOWNLOAD_FOLDER="$HOME/bin"
 DOWNLOAD_LOCATION="$DOWNLOAD_FOLDER/adbutil"
-LOCAL_VERSION="2.0.0"
+LOCAL_VERSION="2.1.0"
 REMOTE_VERSION_CACHE="${TMPDIR:-/tmp}/adbutil-remote-version"
 
 # Checked in the background at most once a day, so startup doesn't wait for the network
@@ -83,7 +83,7 @@ ADBUTIL_SKIP_ASK_INSTALL=${ADBUTIL_SKIP_ASK_INSTALL:=false}
 ADBUTIL_SKIP_ASK_UPDATE=${ADBUTIL_SKIP_ASK_UPDATE:=false}
 ADBUTIL_USE_GUM=${ADBUTIL_USE_GUM:=true}
 ADBUTIL_PROXY_PORT=${ADBUTIL_PROXY_PORT:=8888}
-ADBUTIL_CAPTURE_FOLDER=${ADBUTIL_CAPTURE_FOLDER:="$HOME/Desktop"}
+ADBUTIL_CAPTURE_FOLDER=${ADBUTIL_CAPTURE_FOLDER:="$([ -d "$HOME/Desktop" ] && echo "$HOME/Desktop" || echo "$HOME")"}
 [ ${#ADBUTIL_APP_LOCALES[@]} -eq 0 ] && ADBUTIL_APP_LOCALES=("en-US" "de-DE")
 
 writeConfigArray() {
@@ -562,6 +562,22 @@ statusDisplaySize() {
     adb shell wm density | tr -d '\r' | awk '/Physical/ { p = $3 } /Override/ { o = $3 } END { if (o) printf "%d%%", o * 100 / p + 0.5; else print "Default" }'
 }
 
+# Copies a PNG to the clipboard (macOS: osascript, Linux: wl-copy or xclip). Returns 1 if that is not possible.
+copyImageToClipboard() {
+    case "$(uname -s)" in
+        Darwin) osascript -e "set the clipboard to (read (POSIX file \"$1\") as «class PNGf»)" > /dev/null 2>&1 ;;
+        *)
+            if [ -n "${WAYLAND_DISPLAY:-}" ] && isCommandExist wl-copy; then
+                wl-copy --type image/png < "$1" > /dev/null 2>&1
+            elif isCommandExist xclip; then
+                xclip -selection clipboard -t image/png -i "$1" > /dev/null 2>&1
+            else
+                return 1
+            fi
+            ;;
+    esac
+}
+
 # Prints a new file path in the capture folder, named after the device model and time
 captureFile() {
     mkdir -p "$ADBUTIL_CAPTURE_FOLDER"
@@ -572,8 +588,11 @@ actionScreenshot() {
     file=$(captureFile png)
     clear
     if adb exec-out screencap -p > "$file" && [ -s "$file" ]; then
-        osascript -e "set the clipboard to (read (POSIX file \"$file\") as «class PNGf»)" > /dev/null 2>&1
-        logDone "Screenshot saved and copied to the clipboard:"
+        if copyImageToClipboard "$file"; then
+            logDone "Screenshot saved and copied to the clipboard:"
+        else
+            logDone "Screenshot saved:"
+        fi
         logIndent "$file"
     else
         rm -f "$file"
@@ -618,12 +637,24 @@ statusAppLanguage() {
     echo "${locales:-System default}"
 }
 
-actionProxyOn() {
+# Prints this computer's LAN IPv4 address, preferring Wi-Fi/Ethernet over VPNs and virtual interfaces
+hostIp() {
     local interface ip=""
-    # Wi-Fi/Ethernet first, the default route can be a VPN the device can't reach
-    for interface in en0 en1 "$(route -n get default 2>/dev/null | awk '/interface:/ {print $2}')"; do
-        ip=$(ipconfig getifaddr "$interface" 2>/dev/null) && [ -n "$ip" ] && break
-    done
+    if [ "$(uname -s)" == "Darwin" ]; then
+        # Wi-Fi/Ethernet first, the default route can be a VPN the device can't reach
+        for interface in en0 en1 "$(route -n get default 2>/dev/null | awk '/interface:/ {print $2}')"; do
+            ip=$(ipconfig getifaddr "$interface" 2>/dev/null) && [ -n "$ip" ] && break
+        done
+    elif isCommandExist ip; then
+        ip=$(ip -4 -o addr show scope global 2>/dev/null \
+            | awk '$2 !~ /^(lo|tun|tap|wg|tailscale|docker|br-|veth|virbr|vboxnet|zt)/ { split($4, a, "/"); print a[1]; exit }')
+    fi
+    echo "$ip"
+}
+
+actionProxyOn() {
+    local ip
+    ip=$(hostIp)
     if [ -z "$ip" ]; then
         clear
         logFail "Could not find this computer's IP address, is it connected to a network?"

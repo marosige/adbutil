@@ -1,6 +1,6 @@
 # 📱 ADB Utility (`adbutil`)
 
-A powerful interactive Bash utility for Android development, powered by ADB. Supports app management, demo mode, proxy settings, device credentials, and more — all from a clean TUI using [Gum](https://github.com/charmbracelet/gum) (or fallback to plain `select`).
+A powerful interactive Bash utility for Android development on macOS and Linux, powered by ADB. Supports app management, demo mode, proxy settings, device credentials, and more — all from a clean TUI using [Gum](https://github.com/charmbracelet/gum) (or fallback to plain `select`).
 
 Created by [Gergely Marosi](https://github.com/marosige)
 
@@ -15,7 +15,7 @@ Created by [Gergely Marosi](https://github.com/marosige)
   - 🔐 Type saved credentials (username, tab, password, enter) and 📝 paste strings  
   - 🔗 Open deeplinks  
 - 🛠️ **Device Tools:**  
-  - 📷 Capture: screenshots (also copied to the clipboard), screen recordings, demo mode  
+  - 📷 Capture: screenshots (also copied to the clipboard, on Linux with `wl-copy` or `xclip`), screen recordings, demo mode  
   - 🎨 Display & Accessibility: dark mode, font size, display size, screen reader  
   - 🐞 Debug: layout bounds, show taps, pointer location, animations on/off, proxy  
   - 🔩 System: language settings, time sync, media session, device info, Fire TV dev tools  
@@ -44,6 +44,20 @@ brew install android-platform-tools
 # Install gum
 brew install gum
 ```
+
+### 🐧 Quick Setup (Linux)
+
+Install ADB and Gum with your package manager, for example on Debian/Ubuntu:
+
+```bash
+sudo apt install adb
+# Gum: https://github.com/charmbracelet/gum#installation
+# Optional, to copy screenshots to the clipboard:
+sudo apt install wl-clipboard   # Wayland
+sudo apt install xclip          # X11
+```
+
+Screenshots and recordings are saved to `~/Desktop` if it exists, otherwise to your home folder (change it with `ADBUTIL_CAPTURE_FOLDER` in the config). The proxy option needs the `ip` command (part of `iproute2`, installed almost everywhere).
 
 ---
 
