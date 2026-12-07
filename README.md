@@ -66,7 +66,7 @@ Screenshots and recordings are saved to `~/Desktop` if it exists, otherwise to y
 Try it by running directly via `curl`:
 
 ```bash
-curl -s https://raw.githubusercontent.com/marosige/adbutil/main/adbutil.sh | bash
+curl -fsSL https://github.com/marosige/adbutil/releases/latest/download/adbutil.sh | bash
 ```
 
 If you like it, select  **📥 Install adbutil** option from the menu. After installation, you can launch it anytime by running:
@@ -147,3 +147,7 @@ Selecting a project shows:
 > 💡 Tip: You can disable install/update prompts by setting the related flags to `true` in the config.
 
 Changes take effect the next time you launch `adbutil`.
+
+## 🚢 Releasing
+
+Set `LOCAL_VERSION` in `adbutil.sh`, commit, then push a matching tag (`v<version>`). The Release workflow publishes it with `adbutil.sh` attached; installs and updates download the latest release.

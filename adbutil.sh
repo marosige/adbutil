@@ -12,10 +12,10 @@
 ### Bootstrap
 
 ## Constants
-DOWNLOAD_URL="https://raw.githubusercontent.com/marosige/adbutil/refs/heads/main/adbutil.sh"
+DOWNLOAD_URL="https://github.com/marosige/adbutil/releases/latest/download/adbutil.sh"
 DOWNLOAD_FOLDER="$HOME/bin"
 DOWNLOAD_LOCATION="$DOWNLOAD_FOLDER/adbutil"
-LOCAL_VERSION="2.1.0"
+LOCAL_VERSION="2.1.1"
 REMOTE_VERSION_CACHE="${TMPDIR:-/tmp}/adbutil-remote-version"
 
 # Checked in the background at most once a day, so startup doesn't wait for the network

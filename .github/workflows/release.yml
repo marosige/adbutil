@@ -1,0 +1,23 @@
+name: Release
+
+# Publishes adbutil.sh as a release asset: installs and updates download the latest one.
+on:
+  push:
+    tags: ["v*"]
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - name: Check the script and its version
+        run: |
+          bash -n adbutil.sh
+          grep -qxF "LOCAL_VERSION=\"${GITHUB_REF_NAME#v}\"" adbutil.sh \
+            || { echo "LOCAL_VERSION does not match $GITHUB_REF_NAME"; exit 1; }
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" adbutil.sh --verify-tag --title "adbutil ${GITHUB_REF_NAME#v}" --generate-notes
